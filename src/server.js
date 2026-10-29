@@ -68,7 +68,9 @@ async function auth(req, res) {
     const player = { id: `tg${u.id}`, tgId: u.id, name: displayName(u), avatar: `avatar/${u.id}.jpg` };
     const ref = (v.startParam || String(body.ref || '')).slice(0, 64);
     db.seen({ ...player, username: u.username, ref });
-    if (!(await tg.isSubscribed(u.id))) return json(res, 200, { ...common, subscribed: false });
+    const sub = await tg.isSubscribed(u.id);
+    if (sub === null) return json(res, 503, { error: 'check-failed' });
+    if (!sub) return json(res, 200, { ...common, subscribed: false });
     return json(res, 200, { ...common, subscribed: true, token: tg.signSession(player), player, shareUrl: shareUrl(u.id) });
   }
 
@@ -123,7 +125,8 @@ const sockets = new Map(); // id -> ws
 wss.on('connection', async (ws, req) => {
   const session = tg.verifySession(new URL(req.url, 'http://x').searchParams.get('token'));
   if (!session) return ws.close(4001, 'no session');
-  if (session.tgId && !(await tg.isSubscribed(session.tgId))) return ws.close(4003, 'not subscribed');
+  // сессию выдали только подписчику; если Telegram сейчас не отвечает, не выгоняем его
+  if (session.tgId && (await tg.isSubscribed(session.tgId)) === false) return ws.close(4003, 'not subscribed');
   if (ws.readyState !== 1) return;
 
   const id = session.id;

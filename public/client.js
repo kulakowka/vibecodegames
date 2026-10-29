@@ -168,6 +168,10 @@ async function login() {
     return;
   }
   if (r.error === 'open-in-telegram') { msgEl.textContent = `Игра открывается в Telegram${r.botUrl ? `: ${r.botUrl}` : ''}`; return; }
+  if (r.error === 'check-failed') {
+    msgEl.textContent = gmsgEl.textContent = 'Не получается проверить подписку. Уже чиним, попробуй через пару минут';
+    return;
+  }
   if (r.error) { msgEl.textContent = 'Не получилось войти, попробуй ещё раз'; return; }
   channelUrl = r.channelUrl;
   document.getElementById('chan').textContent = r.channel;

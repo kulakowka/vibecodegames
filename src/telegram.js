@@ -44,15 +44,17 @@ export class Telegram {
     return { user, startParam: params.get('start_param') || '' };
   }
 
+  // true / false, или null, если Telegram не ответил (например, бот не админ в канале)
   async isSubscribed(userId) {
     const cached = this.subCache.get(userId);
     if (cached && cached.until > Date.now()) return cached.ok;
-    let ok = false;
+    let ok;
     try {
       const m = await this.call('getChatMember', { chat_id: this.channel, user_id: userId });
       ok = ['creator', 'administrator', 'member'].includes(m.status) || (m.status === 'restricted' && m.is_member);
     } catch (e) {
       console.error('getChatMember failed:', e.message);
+      return null;
     }
     // подписанных помним 10 минут, неподписанных 5 секунд, чтобы «Я подписался» срабатывал сразу
     this.subCache.set(userId, { ok, until: Date.now() + (ok ? 600_000 : 5_000) });
