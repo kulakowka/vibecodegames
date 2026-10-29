@@ -1,17 +1,15 @@
-// Telegram: проверка initData мини-аппа, подписка на канал, аватарки, подписанные сессии.
+// Telegram: проверка initData мини-аппа, аватарки, подписанные сессии.
 
 import crypto from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export class Telegram {
-  constructor({ token, api = 'https://api.telegram.org', channel, dataDir }) {
+  constructor({ token, api = 'https://api.telegram.org', dataDir }) {
     this.token = token;
     this.api = api;
-    this.channel = channel;
     this.avatarDir = path.join(dataDir, 'avatars');
     this.sessionKey = crypto.createHash('sha256').update(`session:${token}`).digest();
-    this.subCache = new Map(); // userId -> { ok, until }
   }
 
   async call(method, params = {}) {
@@ -42,23 +40,6 @@ export class Telegram {
     try { user = JSON.parse(params.get('user')); } catch { return null; }
     if (!user?.id) return null;
     return { user, startParam: params.get('start_param') || '' };
-  }
-
-  // true / false, или null, если Telegram не ответил (например, бот не админ в канале)
-  async isSubscribed(userId) {
-    const cached = this.subCache.get(userId);
-    if (cached && cached.until > Date.now()) return cached.ok;
-    let ok;
-    try {
-      const m = await this.call('getChatMember', { chat_id: this.channel, user_id: userId });
-      ok = ['creator', 'administrator', 'member'].includes(m.status) || (m.status === 'restricted' && m.is_member);
-    } catch (e) {
-      console.error('getChatMember failed:', e.message);
-      return null;
-    }
-    // подписанных помним 10 минут, неподписанных 5 секунд, чтобы «Я подписался» срабатывал сразу
-    this.subCache.set(userId, { ok, until: Date.now() + (ok ? 600_000 : 5_000) });
-    return ok;
   }
 
   // Ссылка на файл Telegram содержит токен бота, поэтому аватарку скачиваем сами и раздаём со своего адреса.

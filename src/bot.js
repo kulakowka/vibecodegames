@@ -1,6 +1,6 @@
 // Бот: на /start отвечает кнопкой «Играть», ставит кнопку мини-аппа в меню. Long polling, без вебхука.
 
-export function startBot(tg, { webAppUrl, channelUrl }) {
+export function startBot(tg, { webAppUrl }) {
   const playButton = (startParam) => ({
     inline_keyboard: [[{ text: '🎮 Играть', web_app: { url: startParam ? `${webAppUrl}?ref=${encodeURIComponent(startParam)}` : webAppUrl } }]],
   });
@@ -9,8 +9,6 @@ export function startBot(tg, { webAppUrl, channelUrl }) {
     '<b>Укради токены у Дарио</b>',
     '',
     'Мультиплеерное ограбление дата-центра. Тащи токены из хранилища в гараж, пока Дарио не поймал и не выдал «429 Too Many Requests».',
-    '',
-    `Итоги ограблений и новые игры — в канале ${channelUrl.replace('https://', '')}`,
   ].join('\n');
 
   tg.call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Играть', web_app: { url: webAppUrl } } })

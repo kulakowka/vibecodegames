@@ -25,19 +25,10 @@
   .card button.ghost { background: transparent; color: var(--paper); border: 2px solid #3a3a40; margin-top: 10px; font-size: 17px; box-shadow: none; }
 
   .hero { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin: 4px 0 18px; }
-  .hero h1, .hero h2 { margin: 0; font-family: Oswald, sans-serif; font-weight: 700; text-transform: uppercase; line-height: .9; letter-spacing: .005em; white-space: nowrap; }
+  .hero h1 { margin: 0; font-family: Oswald, sans-serif; font-weight: 700; text-transform: uppercase; line-height: .9; letter-spacing: .005em; white-space: nowrap; }
   .hero h1 { font-size: clamp(40px, 13.5vw, 60px); }
-  .hero h2 { font-size: clamp(30px, 9.5vw, 42px); }
-  .hero h1 span, .hero h2 span { color: var(--yellow); }
+  .hero h1 span { color: var(--yellow); }
   .hero img { width: clamp(112px, 36vw, 160px); height: auto; flex: none; margin-right: -10px; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
-  .hero-col { flex-direction: column; align-items: flex-start; }
-  .hero-col h2 { white-space: normal; }
-  .guard { position: relative; align-self: center; margin-bottom: 6px; }
-  .guard img { margin: 0; }
-  .guard .bubble { right: auto; left: calc(100% - 18px); top: 18px; }
-  .guard .bubble::after { right: auto; left: -14px; border-left-color: transparent; border-right: 9px solid var(--paper); }
-  .bubble { position: absolute; right: clamp(90px, 30vw, 130px); top: -2px; background: var(--paper); color: var(--ink); font: 600 13px/1.25 Inter, sans-serif; padding: 7px 10px; border-radius: 10px; white-space: nowrap; }
-  .bubble::after { content: ''; position: absolute; right: -8px; bottom: 9px; border: 6px solid transparent; border-left: 9px solid var(--paper); }
 
   #start ul { margin: 0 0 16px; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; color: #cfc9bd; }
   #start li { padding-left: 22px; position: relative; margin-bottom: 7px; }
@@ -58,10 +49,6 @@
   .lb-row b { color: var(--yellow); font-family: "JetBrains Mono", monospace; }
   .lb-empty { color: #cfc9bd; font-size: 14px; }
 
-  .chan { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: #8a857b; }
-  .chan a { color: var(--yellow); text-decoration: none; font-weight: 600; }
-  #gate p { color: #cfc9bd; font-size: 16px; line-height: 1.5; margin: 0; }
-  #gate b { color: var(--yellow); }
 
   #shove { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: calc(24px + max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))); width: 92px; height: 92px; border-radius: 50%; border: 0; color: var(--yellow); font: 700 15px Oswald, sans-serif; letter-spacing: .05em; text-transform: uppercase; display: none; z-index: 3;
     /* кольцо перезарядки: --cd от 0 (готово) до 1 (только что толкнул) */
@@ -89,25 +76,10 @@
     </ul>
     <p class="hint">Мышь: клетка бежит к курсору, клик — толкнуть. Или WASD / стрелки и пробел.</p>
     <div id="lb" class="lb"></div>
-    <p class="chan">Итоги ограблений и новые игры — в канале <a id="chan-link" href="https://t.me/antonkulakovcom">@antonkulakovcom</a></p>
     <div class="actions">
       <input id="name" maxlength="20" placeholder="Твоё имя" autocomplete="off">
       <button id="play">Играть</button>
       <p id="msg" class="msg"></p>
-    </div>
-  </div>
-</div>
-<div id="gate" class="screen hidden">
-  <div class="card">
-    <div class="hero hero-col">
-      <div class="guard"><img src="dario.png" alt=""><div class="bubble">Только для своих!</div></div>
-      <h2>Вход только<br>для <span>подписчиков</span></h2>
-    </div>
-    <p>Игра бесплатная. Нужна одна подписка на канал <b id="chan">@antonkulakovcom</b>: там итоги ограблений и новые игры.</p>
-    <div class="actions">
-      <button id="subscribe">Подписаться на канал</button>
-      <button id="recheck" class="ghost">Я подписался</button>
-      <p id="gmsg" class="msg"></p>
     </div>
   </div>
 </div>

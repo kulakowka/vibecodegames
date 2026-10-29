@@ -5,7 +5,7 @@ import { Telegram, displayName } from '../src/telegram.js';
 import { makeInitData } from './helpers.js';
 
 const TOKEN = '123456:TEST';
-const tg = new Telegram({ token: TOKEN, channel: '@test', dataDir: os.tmpdir() });
+const tg = new Telegram({ token: TOKEN, dataDir: os.tmpdir() });
 const user = { id: 42, first_name: 'Антон', last_name: 'Кулаков', username: 'kulakowka' };
 
 test('принимает настоящий initData', () => {

@@ -10,7 +10,6 @@ const ctx = cv.getContext('2d');
 const startEl = document.getElementById('start');
 const nameEl = document.getElementById('name');
 const shoveBtn = document.getElementById('shove');
-const gateEl = document.getElementById('gate');
 const shareEndBtn = document.getElementById('share-end');
 const tgApp = window.Telegram?.WebApp;
 const inTelegram = Boolean(tgApp?.initData);
@@ -29,7 +28,6 @@ const fx = []; // вспышки толчков и депозитов
 let caughtAt = -1e9;
 let cam = { x: 1200, y: 800, init: false };
 let session = null; // { token, player, shareUrl } из /api/auth
-let channelUrl = 'https://t.me/antonkulakovcom';
 let board = null; // таблица рекордов
 let online = false; // есть ли живое соединение с игрой
 let touchUsed = false; // игрок уже трогал джойстик — подсказку больше не показываем
@@ -46,7 +44,7 @@ function connect() {
   ws.onclose = (e) => {
     online = false;
     if (e.code === 4000) return; // игра открыта в другой вкладке
-    if (e.code === 4001 || e.code === 4003) return login(); // сессия истекла или отписался от канала
+    if (e.code === 4001) return login(); // сессия истекла
     setTimeout(connect, 1500);
   };
 }
@@ -164,8 +162,6 @@ setInterval(() => {
 // ---------- вход ----------
 
 const msgEl = document.getElementById('msg');
-const gmsgEl = document.getElementById('gmsg');
-const show = (el) => { for (const s of [startEl, gateEl]) s.classList.toggle('hidden', s !== el); };
 
 if (inTelegram) {
   tgApp.ready();
@@ -177,7 +173,7 @@ if (inTelegram) {
 }
 
 async function login() {
-  msgEl.textContent = gmsgEl.textContent = '';
+  msgEl.textContent = '';
   const name = nameEl.value.trim() || `Гость ${Math.floor(Math.random() * 900 + 100)}`;
   if (!inTelegram) try { localStorage.setItem('name', name); } catch {}
   const body = inTelegram ? { initData: tgApp.initData, ref: params.get('ref') || '' } : { name };
@@ -186,25 +182,14 @@ async function login() {
     const res = await fetch('api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     r = await res.json();
   } catch {
-    msgEl.textContent = gmsgEl.textContent = 'Нет связи с сервером, попробуй ещё раз';
+    msgEl.textContent = 'Нет связи с сервером, попробуй ещё раз';
     return;
   }
   if (r.error === 'open-in-telegram') { msgEl.textContent = `Игра открывается в Telegram${r.botUrl ? `: ${r.botUrl}` : ''}`; return; }
-  if (r.error === 'check-failed') {
-    msgEl.textContent = gmsgEl.textContent = 'Не получается проверить подписку. Уже чиним, попробуй через пару минут';
-    return;
-  }
   if (r.error) { msgEl.textContent = 'Не получилось войти, попробуй ещё раз'; return; }
-  channelUrl = r.channelUrl;
-  document.getElementById('chan').textContent = r.channel;
-  if (!r.subscribed) {
-    if (!gateEl.classList.contains('hidden')) gmsgEl.textContent = 'Пока не видим подписку. Подпишись и нажми ещё раз';
-    show(gateEl);
-    return;
-  }
   const first = !session;
   session = r;
-  show(null);
+  startEl.classList.add('hidden');
   loadBoard();
   if (first || ws?.readyState !== 1) connect();
 }
@@ -237,12 +222,7 @@ function invite() {
 nameEl.value = params.get('name') || (() => { try { return localStorage.getItem('name'); } catch { return ''; } })() || '';
 document.getElementById('play').onclick = login;
 nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
-document.getElementById('subscribe').onclick = () => openLink(channelUrl);
-document.getElementById('chan-link').onclick = (e) => { e.preventDefault(); openLink(e.currentTarget.href); };
-document.getElementById('recheck').onclick = login;
 shareEndBtn.onclick = invite;
-// вернулся из канала — проверяем подписку сами
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !gateEl.classList.contains('hidden')) login(); });
 loadBoard();
 if (params.get('name') && !inTelegram) login();
 
