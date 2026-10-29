@@ -11,7 +11,13 @@ const MAX_TOKENS = 220;
 const FREEZE = 4;
 const SHOVE_CD = 2;
 
-const BOT_NAMES = ['DeepSeek', 'Grok', 'Gemini', 'Llama', 'Mistral', 'Qwen', 'GigaChat', 'YandexGPT', 'Copilot', 'Perplexity'];
+// Боты — модели других компаний, на клетке логотип и цвет бренда (иконки simple-icons, CC0).
+const BOTS = [
+  ['DeepSeek', 'deepseek', '#5786FE'], ['Grok', 'x', '#000000'], ['Gemini', 'googlegemini', '#8E75B2'],
+  ['Llama', 'meta', '#0467DF'], ['Mistral', 'mistralai', '#FA520F'], ['Qwen', 'qwen', '#6950EF'],
+  ['Claude', 'anthropic', '#D97757'], ['YandexGPT', 'yandexcloud', '#5282FF'], ['Copilot', 'githubcopilot', '#000000'],
+  ['Perplexity', 'perplexity', '#1FB8CD'],
+].map(([name, slug, color]) => ({ name, logo: `logos/${slug}.svg`, color }));
 
 const CATCH_LINES = [
   'Лимит исчерпан. Возвращайтесь через 5 часов',
@@ -45,10 +51,10 @@ export class Game {
 
   // ---------- игроки ----------
 
-  addPlayer({ id, name, avatar, bot = false }) {
+  addPlayer({ id, name, avatar, bot = false, logo = '', color = '' }) {
     const g = pick(GARAGES);
     const p = {
-      id: id || `p${nextId++}`, name, avatar: avatar || '', bot,
+      id: id || `p${nextId++}`, name, avatar: avatar || '', bot, logo, color,
       hue: Math.floor(Math.random() * 360),
       x: g.x + (Math.random() - 0.5) * 80, y: g.y + (Math.random() - 0.5) * 80,
       r: 20, carry: 0, score: 0, frozenUntil: 0, shoveAt: 0, kx: 0, ky: 0,
@@ -78,9 +84,9 @@ export class Game {
     } else {
       const used = new Set(bots.map((b) => b.name));
       for (let i = bots.length; i < want; i++) {
-        const name = BOT_NAMES.find((n) => !used.has(n)) || `Bot ${i}`;
-        used.add(name);
-        this.addPlayer({ name, bot: true });
+        const b = BOTS.find((x) => !used.has(x.name)) || { name: `Bot ${i}` };
+        used.add(b.name);
+        this.addPlayer({ ...b, bot: true });
       }
     }
   }
@@ -280,7 +286,8 @@ export class Game {
 
     if (seen) {
       if (d.state !== 'chase' || d.target !== seen.id) {
-        this.say(seen.name === 'DeepSeek' ? 'DeepSeek, опять ты?!' : pick(SPOT_LINES), 2);
+        const personal = { DeepSeek: 'DeepSeek, опять ты?!', Claude: 'Claude, и ты туда же?!' }[seen.name];
+        this.say(personal || pick(SPOT_LINES), 2);
       }
       d.state = 'chase';
       d.target = seen.id;
@@ -398,7 +405,7 @@ export class Game {
   // ---------- сеть ----------
 
   roster() {
-    return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, hue: p.hue }));
+    return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, hue: p.hue, logo: p.logo, color: p.color }));
   }
 
   snapshot() {

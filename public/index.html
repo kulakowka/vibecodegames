@@ -26,6 +26,8 @@
   .card { width: min(420px, 100%); }
   .card button { width: 100%; font: 700 20px Oswald, sans-serif; text-transform: uppercase; letter-spacing: .04em; padding: 15px; border: 0; border-radius: 12px; background: var(--yellow); color: var(--ink); cursor: pointer; }
   .card button.ghost { background: transparent; color: var(--paper); border: 2px solid #3a3a40; margin-top: 10px; font-size: 17px; }
+  .hint { display: none; margin: -8px 0 18px; font: 500 13px/1.5 "JetBrains Mono", monospace; color: #8a857b; }
+  @media (hover: hover) and (pointer: fine) { .hint { display: block; } canvas { cursor: crosshair; } }
   .msg { min-height: 20px; margin: 12px 0 0; color: var(--red); font-size: 14px; text-align: center; }
   body.tg #name { display: none; }
   .lb { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: #202024; font-size: 14px; }
@@ -51,6 +53,7 @@
       <li>Дарио видит тех, кто с токенами. Поймает — лимит исчерпан.</li>
       <li>Толкай соседей: они роняют половину мешка.</li>
     </ul>
+    <p class="hint">Мышь: клетка бежит к курсору, клик — толкнуть. Или WASD / стрелки и пробел.</p>
     <div id="lb" class="lb"></div>
     <input id="name" maxlength="20" placeholder="Твоё имя" autocomplete="off">
     <button id="play">Играть</button>

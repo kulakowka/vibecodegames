@@ -4,6 +4,8 @@ const C = { ink: '#17171a', floor: '#1c1c20', tile: '#232328', wall: '#3b3b42', 
 const INTERP = 110; // мс задержки отрисовки для плавности
 
 const cv = document.getElementById('c');
+const darioImg = new Image();
+darioImg.src = 'dario.png';
 const ctx = cv.getContext('2d');
 const startEl = document.getElementById('start');
 const nameEl = document.getElementById('name');
@@ -52,11 +54,10 @@ function onMessage(m) {
     map = m.map;
   } else if (m.t === 'roster') {
     roster = new Map(m.players.map((p) => [p.id, p]));
-    for (const p of m.players) if (p.avatar && !avatars.has(p.avatar)) {
+    for (const p of m.players) for (const src of [p.avatar, p.logo]) if (src && !avatars.has(src)) {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = p.avatar;
-      avatars.set(p.avatar, img);
+      img.src = src;
+      avatars.set(src, img);
     }
   } else if (m.t === 'ev') {
     for (const e of m.events) onEvent(e);
@@ -96,6 +97,18 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 
+// Мышь: клетка бежит к курсору, клик — толкнуть. Чем дальше курсор от игрока, тем быстрее.
+let mouse = null; // { x, y } в пикселях экрана, пока курсор над игрой
+let meScreen = null; // где на экране сейчас мой игрок
+cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; });
+cv.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  mouse = { x: e.clientX, y: e.clientY };
+  send({ t: 'shove' });
+});
+document.addEventListener('mouseleave', () => { mouse = null; });
+addEventListener('blur', () => { mouse = null; keys.clear(); });
+
 cv.addEventListener('touchstart', (e) => {
   document.body.classList.add('touch');
   for (const t of e.changedTouches) {
@@ -122,6 +135,10 @@ function readInput() {
   if (joy) {
     const jx = joy.x - joy.x0, jy = joy.y - joy.y0, len = Math.hypot(jx, jy);
     if (len > 8) { const k = Math.min(1, len / 50) / len; dx = jx * k; dy = jy * k; }
+  } else if (!dx && !dy && mouse && meScreen) {
+    // клавиши важнее мыши: нажал стрелку — курсор не мешает
+    const mx = mouse.x - meScreen.x, my = mouse.y - meScreen.y, len = Math.hypot(mx, my);
+    if (len > 14) { const k = Math.min(1, (len - 14) / 110) / len; dx = mx * k; dy = my * k; }
   }
   const len = Math.hypot(dx, dy);
   if (len > 1) { dx /= len; dy /= len; }
@@ -270,6 +287,7 @@ function frame() {
     if (!cam.init) { cam = { x: me.x, y: me.y, init: true }; }
     cam.x += (me.x - cam.x) * 0.15;
     cam.y += (me.y - cam.y) * 0.15;
+    meScreen = { x: innerWidth / 2 + (me.x - cam.x) * scale, y: innerHeight / 2 + (me.y - cam.y) * scale };
   }
   ctx.save();
   ctx.translate(innerWidth / 2, innerHeight / 2);
@@ -414,8 +432,17 @@ function drawPlayer(p, isMe, now) {
   ctx.beginPath(); ctx.ellipse(p.x + 3, p.y + p.r * 0.5, p.r, p.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
   // тело
   const img = info.avatar && avatars.get(info.avatar);
+  const logo = info.logo && avatars.get(info.logo);
   ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-  if (img && img.complete && img.naturalWidth) {
+  if (logo && logo.complete && logo.naturalWidth) {
+    // бот: логотип компании на её фирменном цвете
+    ctx.fillStyle = frozen ? '#55555c' : info.color;
+    ctx.fill();
+    const s = p.r * 1.15;
+    ctx.globalAlpha = frozen ? 0.5 : 1;
+    ctx.drawImage(logo, p.x - s / 2, p.y - s / 2, s, s);
+    ctx.globalAlpha = 1;
+  } else if (img && img.complete && img.naturalWidth) {
     ctx.save(); ctx.clip();
     ctx.drawImage(img, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
     ctx.restore();
@@ -484,52 +511,39 @@ function drawDario(d, now) {
   const bob = Math.sin(now / 120) * (d.chase ? 3 : 1.5);
   const x = d.x, y = d.y + bob;
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  ctx.beginPath(); ctx.ellipse(x + 3, d.y + r * 0.6, r * 1.05, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-  // кудри
-  ctx.fillStyle = '#2b211c';
-  for (let i = 0; i < 11; i++) {
-    const a = Math.PI + (i / 10) * Math.PI;
-    ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.85 - 4, r * 0.34, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + 3, d.y + r * 0.9, r * 1.1, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+  if (d.chase) {
+    // в погоне: красное свечение и лёгкая тряска
+    ctx.fillStyle = 'rgba(255,90,78,0.28)';
+    ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.beginPath(); ctx.arc(x - r * 0.95, y + 2, r * 0.3, 0, Math.PI * 2); ctx.arc(x + r * 0.95, y + 2, r * 0.3, 0, Math.PI * 2); ctx.fill();
-  // лицо
-  ctx.fillStyle = '#f0c6a0';
-  ctx.beginPath(); ctx.arc(x, y + 4, r * 0.86, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#2b211c';
-  ctx.beginPath(); ctx.ellipse(x, y - r * 0.55, r * 0.72, r * 0.28, 0, Math.PI, 0); ctx.fill();
-  // очки: взгляд в сторону движения
-  const lx = Math.cos(d.angle) * 4, ly = Math.sin(d.angle) * 3;
-  for (const s of [-1, 1]) {
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(x + s * 13, y + 2, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = C.ink;
-    ctx.beginPath(); ctx.arc(x + s * 13 + lx, y + 2 + ly, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(x + s * 13, y + 2, 11, 0, Math.PI * 2); ctx.stroke();
+  if (darioImg.complete && darioImg.naturalWidth) {
+    const s = r * 3.2;
+    const shake = d.chase ? Math.sin(now / 45) * 0.06 : 0;
+    ctx.save();
+    ctx.translate(x, y - 6);
+    ctx.rotate(shake);
+    if (Math.cos(d.angle) < -0.2) ctx.scale(-1, 1); // смотрит туда, куда идёт
+    ctx.drawImage(darioImg, -s / 2, -s / 2, s, s);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#f0c6a0';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.beginPath(); ctx.moveTo(x - 2, y + 1); ctx.lineTo(x + 2, y + 1); ctx.stroke();
-  // рот
-  ctx.strokeStyle = '#7a3b2e';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  if (d.chase) ctx.ellipse(x, y + 20, 7, 5, 0, 0, Math.PI * 2);
-  else ctx.arc(x, y + 14, 9, 0.2 * Math.PI, 0.8 * Math.PI);
-  ctx.stroke();
   // подпись
   ctx.font = '700 18px Oswald, sans-serif';
   ctx.textAlign = 'center';
   ctx.lineWidth = 4;
   ctx.strokeStyle = C.ink;
-  ctx.strokeText('ДАРИО', x, y + r + 26);
+  ctx.strokeText('ДАРИО', x, y + r + 34);
   ctx.fillStyle = d.chase ? C.red : C.paper;
-  ctx.fillText('ДАРИО', x, y + r + 26);
+  ctx.fillText('ДАРИО', x, y + r + 34);
   if (d.chase) {
     ctx.font = '700 40px Oswald, sans-serif';
     ctx.fillStyle = C.red;
-    ctx.fillText('!', x, y - r - 18);
+    ctx.fillText('!', x, y - r - 30);
   }
-  if (d.speech) drawBubble(d.speech, x, y - r - (d.chase ? 62 : 22));
+  if (d.speech) drawBubble(d.speech, x, y - r - (d.chase ? 74 : 34));
   ctx.restore();
 }
 
