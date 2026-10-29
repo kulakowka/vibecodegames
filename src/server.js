@@ -17,7 +17,8 @@ const env = process.env;
 const PORT = Number(env.PORT) || 3000;
 const BOT_TOKEN = env.BOT_TOKEN || '';
 const TG = Boolean(BOT_TOKEN);
-const DEV = !TG || env.DEV === '1'; // вход из обычного браузера по имени, только для разработки
+// Вход из обычного браузера по имени — только для разработки. В проде (NODE_ENV=production) без токена бота никто не войдёт.
+const DEV = (!TG && env.NODE_ENV !== 'production') || env.DEV === '1';
 const CHANNEL = env.CHANNEL || '@antonkulakovcom';
 const CHANNEL_URL = `https://t.me/${CHANNEL.replace('@', '')}`;
 const BOT_USERNAME = env.BOT_USERNAME || '';
@@ -64,7 +65,7 @@ async function auth(req, res) {
     const v = tg.validateInitData(body.initData);
     if (!v) return json(res, 401, { error: 'bad-init-data' });
     const u = v.user;
-    const player = { id: `tg${u.id}`, tgId: u.id, name: displayName(u), avatar: `/avatar/${u.id}.jpg` };
+    const player = { id: `tg${u.id}`, tgId: u.id, name: displayName(u), avatar: `avatar/${u.id}.jpg` };
     const ref = (v.startParam || String(body.ref || '')).slice(0, 64);
     db.seen({ ...player, username: u.username, ref });
     if (!(await tg.isSubscribed(u.id))) return json(res, 200, { ...common, subscribed: false });
@@ -95,6 +96,7 @@ async function avatar(res, tgId) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/health') return json(res, 200, { ok: true, players: sockets.size });
   if (req.method === 'POST' && url.pathname === '/api/auth') return auth(req, res);
   if (url.pathname === '/api/leaderboard') {
     const me = tg.verifySession((req.headers.authorization || '').replace('Bearer ', ''));

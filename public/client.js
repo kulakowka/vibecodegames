@@ -33,7 +33,11 @@ let board = null; // таблица рекордов
 // ---------- подключение ----------
 
 function connect() {
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${encodeURIComponent(session.token)}`);
+  // адреса относительные: игра может жить под подпутём, например /game/vibecodegames/
+  const url = new URL(`ws?token=${encodeURIComponent(session.token)}`, location.href);
+  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.hash = '';
+  ws = new WebSocket(url);
   ws.onmessage = (e) => onMessage(JSON.parse(e.data));
   ws.onclose = (e) => {
     if (e.code === 4000) return; // игра открыта в другой вкладке
@@ -157,7 +161,7 @@ async function login() {
   const body = inTelegram ? { initData: tgApp.initData, ref: params.get('ref') || '' } : { name };
   let r;
   try {
-    const res = await fetch('/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await fetch('api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     r = await res.json();
   } catch {
     msgEl.textContent = gmsgEl.textContent = 'Нет связи с сервером, попробуй ещё раз';
@@ -181,7 +185,7 @@ async function login() {
 
 async function loadBoard() {
   try {
-    const res = await fetch('/api/leaderboard', { headers: session ? { authorization: `Bearer ${session.token}` } : {} });
+    const res = await fetch('api/leaderboard', { headers: session ? { authorization: `Bearer ${session.token}` } : {} });
     board = await res.json();
   } catch { return; }
   const lb = document.getElementById('lb');

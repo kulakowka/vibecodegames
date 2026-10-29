@@ -17,7 +17,7 @@
 - `src/telegram.js` — проверка `initData` мини-аппа, подписка на канал (`getChatMember`), аватарки, подписанные сессии.
 - `src/db.js` — SQLite (`node:sqlite`): игроки, рефералы, очки раундов, рекорды за день (UTC+4) и за всё время.
 - `src/bot.js` — бот отвечает на /start кнопкой «Играть» и ставит кнопку мини-аппа в меню. Long polling.
-- `src/server.js` — HTTP (статика, `/api/auth`, `/api/leaderboard`, `/avatar/<id>.jpg`) и WebSocket `/ws?token=`.
+- `src/server.js` — HTTP (статика, `/api/auth`, `/api/leaderboard`, `/api/health`, `/avatar/<id>.jpg`) и WebSocket `/ws?token=`. Клиент ходит по относительным адресам, поэтому игра работает и под подпутём за прокси, который этот подпуть срезает.
 - `public/` — клиент на canvas: интерполяция, джойстик, экран подписки, рекорды, «Позвать друга», вибрация.
 
 Вход: мини-апп шлёт `initData` → сервер проверяет подпись токеном бота и подписку на канал → выдаёт сессию → с ней открывается WebSocket. Имя и аватарка берутся только из проверенной сессии.
@@ -45,20 +45,22 @@ npm test
 3. Добавить бота администратором в канал (все права можно выключить): без этого он не видит подписчиков.
 4. Заполнить `.env` по образцу `.env.example`.
 
-## Деплой (Hetzner)
+## Деплой
+
+Прод: https://fitstories.app/game/vibecodegames/ на том же сервере, что ai-research (ask_chats_bot).
+
+- Игра — отдельный стек `/srv/vibecodegames` (`deploy/compose.yml`), без портов наружу, в сети `deploy_default` стека ai-research.
+- https и маршрут даёт Caddy из ai-research: в его `deploy/caddy/Caddyfile` блок `handle_path /game/vibecodegames/*` → `vibecodegames:3000`, подпуть срезается, клиент ходит по относительным адресам.
+- Данные (SQLite, кэш аватарок) — в томе `vibecodegames_game-data`.
+
+Первый раз: `scp .env root@fitstories.app:/srv/vibecodegames/.env` (с `BOT_TOKEN`, `WEBAPP_URL=https://fitstories.app/game/vibecodegames/`). Дальше каждый раз:
 
 ```bash
-docker compose up -d --build
+npm run deploy
 ```
 
-Контейнер слушает только `127.0.0.1:3000`, данные лежат в томе `game-data`. Снаружи нужен reverse proxy с https и WebSocket. Caddy:
+Скрипт отправляет код rsync'ом, собирает образ на сервере и ждёт healthcheck. Без `BOT_TOKEN` на сервере он не запустится, а сам сервер в проде без токена не пускает никого.
 
-```
-arcade.example.com {
-  reverse_proxy 127.0.0.1:3000
-}
-```
-
-nginx: `proxy_pass http://127.0.0.1:3000;` плюс `proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";` для `/ws`.
+`docker-compose.yml` в корне — для запуска на любой другой машине: слушает `127.0.0.1:3000`, перед ним нужен свой reverse proxy с https и WebSocket.
 
 Игровое состояние живёт в памяти одного процесса: запускать в одном экземпляре.

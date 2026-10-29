@@ -1,0 +1,35 @@
+# Прод на fitstories.app: отдельный стек в /srv/vibecodegames рядом с ai-research.
+# Портов наружу нет: Caddy из стека ai-research ходит сюда по сети deploy_default
+# (маршрут /game/vibecodegames/* в его Caddyfile срезает подпуть).
+services:
+  vibecodegames:
+    image: vibecodegames
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env
+    volumes:
+      - game-data:/data
+    networks:
+      - deploy_default
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  game-data:
+
+networks:
+  deploy_default:
+    external: true
