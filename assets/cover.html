@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<!-- Обложка мини-аппа для BotFather, 640×360. Снимается скриншотом окна этого размера. -->
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=JetBrains+Mono:wght@500;700&family=Inter:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #17171a; --paper: #f4efe6; --yellow: #ffd43b; --red: #ff5a4e; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 640px; height: 360px; overflow: hidden; background: var(--ink); }
+  .cover {
+    position: relative; width: 640px; height: 360px; overflow: hidden;
+    background:
+      radial-gradient(circle at 76% 52%, rgba(255,90,78,.30), rgba(255,90,78,0) 34%),
+      linear-gradient(#232328 2px, transparent 2px) 0 0 / 40px 40px,
+      linear-gradient(90deg, #232328 2px, transparent 2px) 0 0 / 40px 40px,
+      #1c1c20;
+  }
+  .cone { position: absolute; right: 150px; top: 150px; width: 0; height: 0; border-top: 160px solid transparent; border-bottom: 160px solid transparent; border-right: 360px solid rgba(255,212,59,.10); transform: translateY(-50%); filter: blur(2px); }
+  h1 { position: absolute; left: 30px; top: 30px; font: 700 60px/0.9 Oswald, sans-serif; text-transform: uppercase; color: var(--paper); letter-spacing: .005em; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  h1 span { display: block; color: var(--yellow); }
+  .sub { position: absolute; left: 32px; top: 208px; font: 500 14px/1.5 "JetBrains Mono", monospace; color: #cfc9bd; }
+  .bots { position: absolute; left: 32px; bottom: 30px; display: flex; gap: 8px; align-items: center; }
+  .bot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 3px 0 rgba(0,0,0,.35); border: 2px solid rgba(0,0,0,.4); }
+  .bot img { width: 20px; height: 20px; }
+  .vs { font: 700 15px "JetBrains Mono", monospace; color: var(--paper); margin-left: 6px; }
+  .dario { position: absolute; right: 18px; bottom: -6px; width: 290px; height: 290px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
+  .bubble { position: absolute; right: 214px; top: 40px; background: var(--paper); color: var(--ink); font: 600 13px/1.25 Inter, sans-serif; padding: 8px 11px; border-radius: 12px; max-width: 140px; }
+  .bubble::after { content: ''; position: absolute; right: -9px; bottom: 12px; border: 7px solid transparent; border-left: 10px solid var(--paper); }
+  .tag { position: absolute; right: 26px; top: 26px; background: var(--red); color: var(--paper); font: 700 18px "JetBrains Mono", monospace; padding: 5px 10px; border-radius: 8px; transform: rotate(6deg); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .coin { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); box-shadow: 0 3px 0 #b8901a; display: grid; place-items: center; font: 700 12px "JetBrains Mono", monospace; color: #7a5d00; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="cone"></div>
+  <h1>Укради<br>токены<span>у Дарио</span></h1>
+  <p class="sub">мультиплеер в Telegram<br>тащи токены, пока не поймали</p>
+  <div class="bots">
+    <div class="bot" style="background:#5786FE"><img src="../public/logos/deepseek.svg"></div>
+    <div class="bot" style="background:#8E75B2"><img src="../public/logos/googlegemini.svg"></div>
+    <div class="bot" style="background:#0467DF"><img src="../public/logos/meta.svg"></div>
+    <div class="bot" style="background:#D97757"><img src="../public/logos/anthropic.svg"></div>
+    <div class="bot" style="background:#FA520F"><img src="../public/logos/mistralai.svg"></div>
+    <div class="bot" style="background:#000"><img src="../public/logos/x.svg"></div>
+    <span class="vs">и ты</span>
+  </div>
+  <div class="coin" style="left:296px; top:160px">T</div>
+  <div class="coin" style="left:322px; top:200px; transform:scale(.85)">T</div>
+  <div class="coin" style="left:300px; top:240px; transform:scale(1.1)">T</div>
+  <div class="bubble">Лимит исчерпан. Возвращайтесь через 5 часов</div>
+  <div class="tag">429</div>
+  <img class="dario" src="dario-hires.png">
+</div>
+</body>
+</html>
