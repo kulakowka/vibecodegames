@@ -21,6 +21,8 @@ const TG = Boolean(BOT_TOKEN);
 const DEV = (!TG && env.NODE_ENV !== 'production') || env.DEV === '1';
 const CHANNEL = env.CHANNEL || '@antonkulakovcom';
 const CHANNEL_URL = `https://t.me/${CHANNEL.replace('@', '')}`;
+// Вход только для подписчиков канала — по флагу. По умолчанию играть может любой из Telegram.
+const REQUIRE_SUB = env.REQUIRE_SUBSCRIPTION === '1';
 const BOT_USERNAME = env.BOT_USERNAME || '';
 const APP_SHORT_NAME = env.APP_SHORT_NAME || '';
 const DATA_DIR = env.DATA_DIR || path.join(ROOT, 'data');
@@ -68,9 +70,11 @@ async function auth(req, res) {
     const player = { id: `tg${u.id}`, tgId: u.id, name: displayName(u), avatar: `avatar/${u.id}.jpg` };
     const ref = (v.startParam || String(body.ref || '')).slice(0, 64);
     db.seen({ ...player, username: u.username, ref });
-    const sub = await tg.isSubscribed(u.id);
-    if (sub === null) return json(res, 503, { error: 'check-failed' });
-    if (!sub) return json(res, 200, { ...common, subscribed: false });
+    if (REQUIRE_SUB) {
+      const sub = await tg.isSubscribed(u.id);
+      if (sub === null) return json(res, 503, { error: 'check-failed' });
+      if (!sub) return json(res, 200, { ...common, subscribed: false });
+    }
     return json(res, 200, { ...common, subscribed: true, token: tg.signSession(player), player, shareUrl: shareUrl(u.id) });
   }
 
@@ -126,7 +130,7 @@ wss.on('connection', async (ws, req) => {
   const session = tg.verifySession(new URL(req.url, 'http://x').searchParams.get('token'));
   if (!session) return ws.close(4001, 'no session');
   // сессию выдали только подписчику; если Telegram сейчас не отвечает, не выгоняем его
-  if (session.tgId && (await tg.isSubscribed(session.tgId)) === false) return ws.close(4003, 'not subscribed');
+  if (REQUIRE_SUB && session.tgId && (await tg.isSubscribed(session.tgId)) === false) return ws.close(4003, 'not subscribed');
   if (ws.readyState !== 1) return;
 
   const id = session.id;
@@ -170,6 +174,6 @@ setInterval(() => {
 }, TICK * 1000);
 
 server.listen(PORT, () => {
-  console.log(`Укради токены у Дарио: http://localhost:${PORT}  (telegram: ${TG ? 'on' : 'off'}, dev login: ${DEV ? 'on' : 'off'})`);
+  console.log(`Укради токены у Дарио: http://localhost:${PORT}  (telegram: ${TG ? 'on' : 'off'}, подписка: ${REQUIRE_SUB ? 'нужна' : 'не нужна'}, dev login: ${DEV ? 'on' : 'off'})`);
   if (TG && env.WEBAPP_URL && env.NO_BOT !== '1') startBot(tg, { webAppUrl: env.WEBAPP_URL, channelUrl: CHANNEL_URL });
 });

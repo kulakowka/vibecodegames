@@ -10,7 +10,7 @@ export function startBot(tg, { webAppUrl, channelUrl }) {
     '',
     'Мультиплеерное ограбление дата-центра. Тащи токены из хранилища в гараж, пока Дарио не поймал и не выдал «429 Too Many Requests».',
     '',
-    `Играть могут подписчики канала ${channelUrl.replace('https://', '')}`,
+    `Итоги ограблений и новые игры — в канале ${channelUrl.replace('https://', '')}`,
   ].join('\n');
 
   tg.call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Играть', web_app: { url: webAppUrl } } })

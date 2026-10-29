@@ -238,6 +238,7 @@ nameEl.value = params.get('name') || (() => { try { return localStorage.getItem(
 document.getElementById('play').onclick = login;
 nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 document.getElementById('subscribe').onclick = () => openLink(channelUrl);
+document.getElementById('chan-link').onclick = (e) => { e.preventDefault(); openLink(e.currentTarget.href); };
 document.getElementById('recheck').onclick = login;
 shareEndBtn.onclick = invite;
 // вернулся из канала — проверяем подписку сами
