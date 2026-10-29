@@ -1,0 +1,12 @@
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000" # наружу только через reverse proxy с https
+    volumes:
+      - game-data:/data
+
+volumes:
+  game-data:

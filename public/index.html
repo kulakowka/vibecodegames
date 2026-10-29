@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Укради токены у Дарио</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #17171a; --paper: #f4efe6; --yellow: #ffd43b; --red: #ff5a4e; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--paper); font-family: Inter, system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #start h1 { font-family: Oswald, sans-serif; font-weight: 700; font-size: clamp(38px, 11vw, 56px); line-height: .95; margin: 0 0 18px; text-transform: uppercase; letter-spacing: .01em; }
+  #start h1 span { color: var(--yellow); }
+  #start ul { margin: 0 0 22px; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; color: #cfc9bd; }
+  #start li { padding-left: 22px; position: relative; margin-bottom: 6px; }
+  #start li::before { content: '▸'; position: absolute; left: 0; color: var(--yellow); }
+  #start input { width: 100%; font: 600 18px Inter, sans-serif; padding: 14px 16px; border-radius: 12px; border: 2px solid #3a3a40; background: #222226; color: var(--paper); outline: none; margin-bottom: 12px; }
+  #start input:focus { border-color: var(--yellow); }
+  #shove { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--yellow); background: rgba(255,212,59,.14); color: var(--yellow); font: 700 15px Oswald, sans-serif; letter-spacing: .05em; text-transform: uppercase; display: none; z-index: 3; }
+  #shove.cd { opacity: .35; }
+  body.touch #shove { display: block; }
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(23,23,26,.94); z-index: 5; overflow-y: auto; }
+  .hidden { display: none !important; }
+  .card { width: min(420px, 100%); }
+  .card button { width: 100%; font: 700 20px Oswald, sans-serif; text-transform: uppercase; letter-spacing: .04em; padding: 15px; border: 0; border-radius: 12px; background: var(--yellow); color: var(--ink); cursor: pointer; }
+  .card button.ghost { background: transparent; color: var(--paper); border: 2px solid #3a3a40; margin-top: 10px; font-size: 17px; }
+  .msg { min-height: 20px; margin: 12px 0 0; color: var(--red); font-size: 14px; text-align: center; }
+  body.tg #name { display: none; }
+  .lb { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: #202024; font-size: 14px; }
+  .lb:empty { display: none; }
+  .lb-title { font: 500 12px "JetBrains Mono", monospace; color: #8a857b; text-transform: uppercase; margin-bottom: 6px; }
+  .lb-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .lb-row b { color: var(--yellow); font-family: "JetBrains Mono", monospace; }
+  #gate h2 { font: 700 34px/1 Oswald, sans-serif; text-transform: uppercase; margin: 0 0 14px; }
+  #gate p { color: #cfc9bd; font-size: 15px; line-height: 1.5; margin: 0 0 20px; }
+  #gate b { color: var(--yellow); }
+  #share-end { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; font: 700 18px Oswald, sans-serif; text-transform: uppercase; letter-spacing: .04em; padding: 14px 26px; border: 0; border-radius: 12px; background: var(--yellow); color: var(--ink); }
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="shove">Толкнуть</button>
+<div id="start" class="screen">
+  <div class="card">
+    <h1>Укради токены <span>у Дарио</span></h1>
+    <ul>
+      <li>Тащи токены из хранилища в любой гараж в углу.</li>
+      <li>Дарио видит тех, кто с токенами. Поймает — лимит исчерпан.</li>
+      <li>Толкай соседей: они роняют половину мешка.</li>
+    </ul>
+    <div id="lb" class="lb"></div>
+    <input id="name" maxlength="20" placeholder="Твоё имя" autocomplete="off">
+    <button id="play">Играть</button>
+    <p id="msg" class="msg"></p>
+  </div>
+</div>
+<div id="gate" class="screen hidden">
+  <div class="card">
+    <h2>Вход только для подписчиков</h2>
+    <p>Игра бесплатная. Нужна одна подписка на канал <b id="chan">@antonkulakovcom</b>, там же итоги ограблений и новые игры.</p>
+    <button id="subscribe">Подписаться на канал</button>
+    <button id="recheck" class="ghost">Я подписался</button>
+    <p id="gmsg" class="msg"></p>
+  </div>
+</div>
+<button id="share-end" class="hidden">Позвать друга</button>
+<script src="client.js"></script>
+</body>
+</html>
