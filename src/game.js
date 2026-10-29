@@ -416,6 +416,7 @@ export class Game {
       time: this.time,
       phase: this.phase,
       left: Math.max(0, Math.ceil(this.roundEnd - this.time)),
+      next: this.phase === 'results' ? Math.max(0, Math.ceil(this.resultsUntil - this.time)) : 0,
       max: this.maxMode,
       p: [...this.players.values()].map((p) => [p.id, r1(p.x), r1(p.y), r1(p.r), p.carry, p.score, Math.max(0, Math.ceil(p.frozenUntil - this.time)), Math.max(0, +(p.shoveAt - this.time).toFixed(1))]),
       d: [r1(d.x), r1(d.y), +d.angle.toFixed(2), d.state === 'chase' ? 1 : 0, d.speech],

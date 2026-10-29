@@ -31,6 +31,8 @@ let cam = { x: 1200, y: 800, init: false };
 let session = null; // { token, player, shareUrl } из /api/auth
 let channelUrl = 'https://t.me/antonkulakovcom';
 let board = null; // таблица рекордов
+let online = false; // есть ли живое соединение с игрой
+let touchUsed = false; // игрок уже трогал джойстик — подсказку больше не показываем
 
 // ---------- подключение ----------
 
@@ -42,6 +44,7 @@ function connect() {
   ws = new WebSocket(url);
   ws.onmessage = (e) => onMessage(JSON.parse(e.data));
   ws.onclose = (e) => {
+    online = false;
     if (e.code === 4000) return; // игра открыта в другой вкладке
     if (e.code === 4001 || e.code === 4003) return login(); // сессия истекла или отписался от канала
     setTimeout(connect, 1500);
@@ -52,6 +55,8 @@ function onMessage(m) {
   if (m.t === 'hello') {
     myId = m.id;
     map = m.map;
+    online = true;
+    tgApp?.enableClosingConfirmation?.(); // случайный свайп не закроет игру посреди раунда
   } else if (m.t === 'roster') {
     roster = new Map(m.players.map((p) => [p.id, p]));
     for (const p of m.players) for (const src of [p.avatar, p.logo]) if (src && !avatars.has(src)) {
@@ -112,7 +117,7 @@ addEventListener('blur', () => { mouse = null; keys.clear(); });
 cv.addEventListener('touchstart', (e) => {
   document.body.classList.add('touch');
   for (const t of e.changedTouches) {
-    if (!joy && t.clientX < innerWidth * 0.65) joy = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY };
+    if (!joy && t.clientX < innerWidth * 0.65) { joy = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY }; touchUsed = true; }
   }
   e.preventDefault();
 }, { passive: false });
@@ -210,7 +215,7 @@ async function loadBoard() {
     board = await res.json();
   } catch { return; }
   const lb = document.getElementById('lb');
-  if (!board.today.length) { lb.innerHTML = '<div class="lb-title">Сегодня ещё никто ничего не вынес</div>'; return; }
+  if (!board.today.length) { lb.innerHTML = '<div class="lb-title">Рекорды сегодня</div><div class="lb-empty">Пока никто ничего не вынес. Будь первым</div>'; return; }
   lb.innerHTML = '<div class="lb-title">Рекорды сегодня</div>' + board.today.slice(0, 5)
     .map((r, i) => `<div class="lb-row"><span>${i + 1}. ${escapeHtml(r.name)}</span><b>${r.score}</b></div>`).join('');
 }
@@ -280,13 +285,23 @@ function frame() {
   ctx.fillStyle = C.ink;
   ctx.fillRect(0, 0, innerWidth, innerHeight);
   const v = view();
-  if (!map || !v) return;
+  if (!map || !v) {
+    if (session) drawStatus('Подключаемся к дата-центру…');
+    return;
+  }
   const me = v.players.find((p) => p.id === myId);
-  const scale = Math.max(0.42, Math.min(innerWidth, innerHeight) / 760);
+  // по короткой стороне экрана видно ~540 единиц карты: на телефоне клетки и подписи читаются
+  const scale = Math.max(0.6, Math.min(1.4, Math.min(innerWidth, innerHeight) / 540));
   if (me) {
     if (!cam.init) { cam = { x: me.x, y: me.y, init: true }; }
     cam.x += (me.x - cam.x) * 0.15;
     cam.y += (me.y - cam.y) * 0.15;
+    // не показываем пустоту за краем карты, кроме полос под верхней панелью и кнопками внизу:
+    // иначе игрок в угловом гараже прячется под счётом и таймером
+    const hw = innerWidth / 2 / scale, hh = innerHeight / 2 / scale;
+    const padTop = 120 / scale, padBottom = (document.body.classList.contains('touch') ? 130 : 40) / scale;
+    cam.x = hw * 2 >= map.W ? map.W / 2 : Math.max(hw, Math.min(map.W - hw, cam.x));
+    cam.y = Math.max(hh - padTop, Math.min(map.H - hh + padBottom, cam.y));
     meScreen = { x: innerWidth / 2 + (me.x - cam.x) * scale, y: innerHeight / 2 + (me.y - cam.y) * scale };
   }
   ctx.save();
@@ -302,6 +317,8 @@ function frame() {
   drawPointers(v, me, scale);
   drawHud(v, me, now);
   if (joy) drawJoystick();
+  else if (document.body.classList.contains('touch') && !touchUsed && v.phase === 'play') drawTouchHint(now);
+  if (!online) drawStatus('Связь пропала, переподключаемся…');
 }
 
 function drawWorld(now) {
@@ -598,7 +615,7 @@ function drawPointers(v, me, scale) {
 }
 
 function drawHud(v, me, now) {
-  const top = 14;
+  const top = 14 + (tgApp?.safeAreaInset?.top || 0) + (tgApp?.contentSafeAreaInset?.top || 0);
   ctx.save();
   const shade = ctx.createLinearGradient(0, 0, 0, 110);
   shade.addColorStop(0, 'rgba(23,23,26,0.85)');
@@ -644,7 +661,8 @@ function drawHud(v, me, now) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   const feedBottom = innerHeight - (document.body.classList.contains('touch') ? 150 : 24);
-  feed.filter((f) => now - f.at < 6000).slice(-4).reverse().forEach((f, i) => {
+  // пока на экране «429», лента событий не нужна и мешает надписи
+  if (now - caughtAt > 4000) feed.filter((f) => now - f.at < 6000).slice(-4).reverse().forEach((f, i) => {
     ctx.globalAlpha = Math.min(1, (6000 - (now - f.at)) / 800);
     ctx.font = '500 14px Inter, sans-serif';
     ctx.lineWidth = 4;
@@ -696,8 +714,12 @@ function drawHud(v, me, now) {
   // итоги раунда
   if (v.phase === 'results' && results) drawResults();
   shareEndBtn.classList.toggle('hidden', !(v.phase === 'results' && results && session?.shareUrl));
+  document.body.classList.toggle('results', v.phase === 'results');
   // кулдаун толчка
-  if (me) shoveBtn.classList.toggle('cd', me.cd > 0);
+  if (me) {
+    shoveBtn.classList.toggle('cd', me.cd > 0);
+    shoveBtn.style.setProperty('--cd', Math.min(1, me.cd / 2).toFixed(2));
+  }
   ctx.restore();
 }
 
@@ -716,15 +738,18 @@ function drawResults() {
   ctx.fillStyle = C.dim;
   ctx.fillText('сколько токенов вынесли у Дарио', cx, y);
   y += 40;
+  const half = Math.min(170, innerWidth / 2 - 24);
+  const size = innerWidth < 360 ? 17 : 20;
   results.slice(0, 8).forEach((r, i) => {
     const mine = r.id === myId;
-    ctx.font = `${mine || i === 0 ? 800 : 500} 20px Inter, sans-serif`;
+    ctx.font = `${mine || i === 0 ? 800 : 500} ${size}px Inter, sans-serif`;
     ctx.fillStyle = mine ? C.yellow : C.paper;
-    ctx.textAlign = 'left';
-    ctx.fillText(`${i === 0 ? '👑' : `${i + 1}.`}  ${r.name}${r.bot ? ' 🤖' : ''}`, cx - 150, y);
     ctx.textAlign = 'right';
-    ctx.fillText(r.score, cx + 150, y);
-    y += 32;
+    ctx.fillText(r.score, cx + half, y);
+    const scoreW = ctx.measureText(String(r.score)).width + 14;
+    ctx.textAlign = 'left';
+    ctx.fillText(fit(`${i === 0 ? '👑' : `${i + 1}.`}  ${r.name}${r.bot ? ' 🤖' : ''}`, half * 2 - scoreW), cx - half, y);
+    y += size + 12;
   });
   if (board?.me) {
     y += 12;
@@ -733,6 +758,48 @@ function drawResults() {
     ctx.fillStyle = C.yellow;
     ctx.fillText(`твой рекорд сегодня: ${board.me.best} · место ${board.me.place}`, cx, y);
   }
+  if (last?.next) {
+    y += 34;
+    ctx.textAlign = 'center';
+    ctx.font = '600 16px Inter, sans-serif';
+    ctx.fillStyle = C.paper;
+    ctx.fillText(`Следующий раунд через ${last.next}`, cx, y);
+  }
+}
+
+// обрезает строку с многоточием под ширину (шрифт уже выставлен)
+function fit(text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  while (text.length > 1 && ctx.measureText(`${text}…`).width > maxW) text = text.slice(0, -1);
+  return `${text}…`;
+}
+
+function drawStatus(text) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(23,23,26,0.75)';
+  ctx.fillRect(0, 0, innerWidth, innerHeight);
+  ctx.fillStyle = C.paper;
+  ctx.font = '600 16px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, innerWidth / 2, innerHeight / 2);
+  ctx.restore();
+}
+
+function drawTouchHint(now) {
+  const x = Math.min(110, innerWidth * 0.3), y = innerHeight - 300;
+  const t = (now % 1600) / 1600;
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = 'rgba(244,239,230,0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, 44, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,212,59,0.75)';
+  ctx.beginPath(); ctx.arc(x + Math.cos(t * Math.PI * 2) * 26, y + Math.sin(t * Math.PI * 2) * 26, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.paper;
+  ctx.font = '600 14px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Веди пальцем по экрану', x + 20, y - 62);
+  ctx.restore();
 }
 
 function drawJoystick() {
