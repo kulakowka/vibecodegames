@@ -47,13 +47,13 @@ npm test
 
 ## Деплой
 
-Прод: https://fitstories.app/game/vibecodegames/ на том же сервере, что ai-research (ask_chats_bot).
+Прод: https://game.fitstories.app/ на том же сервере, что ai-research (ask_chats_bot). Отдельный поддомен, а не подпуть: у игры свой origin, отдельный от админки fitstories.app с её cookie.
 
 - Игра — отдельный стек `/srv/vibecodegames` (`deploy/compose.yml`), без портов наружу, в сети `deploy_default` стека ai-research.
-- https и маршрут даёт Caddy из ai-research: в его `deploy/caddy/Caddyfile` блок `handle_path /game/vibecodegames/*` → `vibecodegames:3000`, подпуть срезается, клиент ходит по относительным адресам.
+- https даёт Caddy из ai-research: в его `deploy/caddy/Caddyfile` сайт `game.fitstories.app` → `vibecodegames:3000`.
 - Данные (SQLite, кэш аватарок) — в томе `vibecodegames_game-data`.
 
-Первый раз: `scp .env root@fitstories.app:/srv/vibecodegames/.env` (с `BOT_TOKEN`, `WEBAPP_URL=https://fitstories.app/game/vibecodegames/`). Дальше каждый раз:
+Первый раз: `scp .env root@fitstories.app:/srv/vibecodegames/.env` (с `BOT_TOKEN`, `WEBAPP_URL=https://game.fitstories.app/`). Дальше каждый раз:
 
 ```bash
 npm run deploy

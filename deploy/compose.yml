@@ -1,6 +1,6 @@
 # Прод на fitstories.app: отдельный стек в /srv/vibecodegames рядом с ai-research.
 # Портов наружу нет: Caddy из стека ai-research ходит сюда по сети deploy_default
-# (маршрут /game/vibecodegames/* в его Caddyfile срезает подпуть).
+# (сайт game.fitstories.app в его Caddyfile).
 services:
   vibecodegames:
     image: vibecodegames
