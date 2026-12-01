@@ -2,6 +2,11 @@
 
 Мультиплеерная игра в Telegram-мини-аппе. Ограбление дата-центра: тащишь токены из хранилища в гараж, пока Дарио не поймал. Играть может любой в Telegram.
 
+👉 Играть: [t.me/vibecodegames_bot/heist](https://t.me/vibecodegames_bot/heist)
+👉 История проекта: [antonkulakov.com/projects/dario-heist](https://antonkulakov.com/projects/dario-heist)
+
+От идеи до прода — три с половиной часа. Код написан с Claude Code, Дарио нарисован в Higgsfield.
+
 ## Правила
 
 - Раунд 3 минуты. В центре карты хранилище с токенами, по углам четыре гаража.
@@ -63,3 +68,7 @@ npm run deploy
 `docker-compose.yml` в корне — для запуска на любой другой машине: слушает `127.0.0.1:3000`, перед ним нужен свой reverse proxy с https и WebSocket.
 
 Игровое состояние живёт в памяти одного процесса: запускать в одном экземпляре.
+
+## Лицензия
+
+MIT, см. [LICENSE](LICENSE).
